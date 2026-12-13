@@ -6,11 +6,11 @@ A free photo colour-grading and filter app. It runs entirely on your device: pic
 
 ### On your PC (Windows)
 
-1. Open the [Tonewell release](https://github.com/mikehuntskankhunt422-dev/Logbook/releases/tag/tonewell-v0.1.0) and download `Tonewell_0.1.0_x64-setup.exe`.
+1. Get `Tonewell_0.1.0_x64-setup.exe` (built by `.github/workflows/tonewell-desktop.yml`, or yourself as below).
 2. Run it. It installs for your user account; no administrator needed.
 3. If "Windows protected your PC" appears, click **More info**, then **Run anyway** (the app isn't signed with a paid certificate).
 
-Tonewell then has its own Start-menu entry and window, works offline, saves exports with a normal Save dialog, and shows up under **Open with** when you right-click a picture. Linux packages (`.AppImage`, `.deb`) are on the same page.
+Tonewell then has its own Start-menu entry and window, works offline, saves exports with a normal Save dialog, and shows up under **Open with** when you right-click a picture. The same build also makes Linux packages (`.AppImage`, `.deb`).
 
 ### Other ways
 
@@ -21,7 +21,7 @@ Pictures you open and their edits are kept until you close them, so you can pick
 
 ## Building the installer
 
-`.github/workflows/tonewell-desktop.yml` builds it on GitHub whenever `tonewell/` changes and publishes it on the release above. To build it yourself: install [Rust](https://rustup.rs) and Node.js, then in `desktop/` run `npx @tauri-apps/cli@2.12.0 build`. The app's page is `web/`; `desktop/src-tauri/` is the window around it.
+`.github/workflows/tonewell-desktop.yml` builds it on GitHub whenever `tonewell/` changes and keeps the files as workflow artifacts. To build it yourself: install [Rust](https://rustup.rs) and Node.js, then in `desktop/` run `npx @tauri-apps/cli@2.12.0 build`. The app's page is `web/`; `desktop/src-tauri/` is the window around it.
 
 ## What it does
 
