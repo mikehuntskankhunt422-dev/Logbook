@@ -1,0 +1,95 @@
+name: Tonewell installers
+
+# Builds Tonewell (tonewell/) as a desktop app: a Windows installer and Linux packages. Every
+# build is kept as a workflow artifact, and the files are published on a GitHub release named
+# tonewell-v<version>. That release is a pre-release and never "latest", so Logbook's updater,
+# which reads the latest release, never sees it.
+
+on:
+  push:
+    branches: ['claude/**', 'main']
+    paths:
+      - 'tonewell/**'
+      - '.github/workflows/tonewell-desktop.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: tonewell-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Installer (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, bundles: nsis }
+          - { name: Linux, os: ubuntu-22.04, bundles: 'appimage,deb' }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tonewell/desktop/src-tauri
+          key: tonewell-${{ matrix.name }}
+      - name: Tauri's Linux libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev
+      - name: Build
+        working-directory: tonewell/desktop
+        run: npx --yes @tauri-apps/cli@2.12.0 build --bundles ${{ matrix.bundles }}
+      - name: Collect the installers
+        shell: bash
+        run: |
+          mkdir -p installers
+          find tonewell/desktop/src-tauri/target -path '*/release/bundle/*' -type f \
+            \( -name '*-setup.exe' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} installers/ \;
+          ls -l installers
+          test -n "$(ls installers)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tonewell-${{ matrix.name }}
+          path: installers/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish the download
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Create or update the tonewell release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./tonewell/desktop/src-tauri/tauri.conf.json').version")
+          tag="tonewell-v$version"
+          (cd installers && sha256sum * > SHA256SUMS.txt)
+          notes="Tonewell $version, a free photo colour-grading and filter app.
+
+          Windows: download Tonewell_${version}_x64-setup.exe and run it. It installs for your user account, no administrator needed. If \"Windows protected your PC\" appears, click More info, then Run anyway (the app isn't signed with a paid certificate).
+
+          Linux: the .AppImage (make it executable and run it) or the .deb."
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" installers/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" installers/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Tonewell $version" --notes "$notes" --prerelease --latest=false
+          fi

@@ -168,6 +168,7 @@ dialog select,dialog input[type=text]{width:100%;background:#1f1f1f;border:1px s
   <button id="bPaste" title="Paste settings onto this picture" disabled>Paste</button>
   <span class="sp"></span>
   <button id="bInstall" hidden>Install app</button>
+  <a id="bGet" hidden href="https://github.com/mikehuntskankhunt422-dev/Logbook/releases/tag/tonewell-v0.1.0" style="color:#9cc6f5;padding:0 8px">Get the PC app</a>
   <button id="bExport" class="pri" title="Export (Ctrl+E)">Export</button>
  </header>
 
@@ -901,7 +902,9 @@ addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.le
 /* ---------- export ---------- */
 let DL=null;const cl=window.claude&&typeof window.claude.use==='function'?window.claude:null;
 (async()=>{try{if(cl)DL=await cl.use('downloads')}catch(e){}})();
+const TAU=window.__TAURI__&&window.__TAURI__.core;
 async function save(name,blob){
+ if(TAU){try{return await TAU.invoke('save_file',new Uint8Array(await blob.arrayBuffer()),{headers:{'x-file-name':encodeURIComponent(name)}})}catch(e){toast(String(e).slice(0,160));return false}}
  if(DL){try{await DL.save({filename:name,data:blob});return true}catch(e){if(e&&e.code==='declined')return false;toast(e&&e.code==='host_unavailable'?'This app can\'t save files. Open the page in a browser to export.':'Couldn\'t save the file ('+(e&&e.code||'error')+').');return false}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
 const dlg=$('#dlg');
@@ -932,7 +935,7 @@ function drawIcon(N=256){const c=document.createElement('canvas');c.width=c.heig
  const b=$('#bInstall');const offer=st=>{if(st==='opened'||st==='cancelled')return;const open=st==='installed'&&dt.install.open;
   if(open||st==='available'){b.hidden=false;b.textContent=open?'Open app':'Install app';b.onclick=()=>dt.install[open?'open':'request']().then(offer,()=>toast('Couldn\'t install the app right now.'))}else b.hidden=true};
  try{offer(await dt.install?.state())}catch(e){}})();
-try{if(self===top&&/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
+try{if(!TAU&&self===top&&/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
 
 try{if('launchQueue' in window)window.launchQueue.setConsumer(async q=>{if(q.files&&q.files.length){const fs=await Promise.all(q.files.map(h=>h.getFile()));await ready;openFiles(fs)}})}catch(e){}
 
@@ -946,6 +949,9 @@ async function start(){initGL();listUI();
 if(!gl){$('#nogl').style.display='block';$('#wrap').style.display='none'}
 const ready=gl?start():Promise.resolve();
 if(gl)ready.catch(e=>{$('#nogl').textContent='The editor failed to start: '+e.message;$('#nogl').style.display='block';console.error(e)});
+if(TAU)ready.then(async()=>{try{const names=await TAU.invoke('opened_names');if(!names.length)return;const fs=[];
+ for(let i=0;i<names.length;i++){const buf=await TAU.invoke('opened_file',{index:i});fs.push(new File([buf],names[i],{type:'image/'+(names[i].split('.').pop().toLowerCase().replace('jpg','jpeg'))}))}openFiles(fs)}catch(e){toast(String(e).slice(0,160))}});
+ else $('#bGet').hidden=false;
 }
 </script>
 </body>

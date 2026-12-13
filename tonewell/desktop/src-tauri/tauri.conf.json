@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Tonewell",
+  "version": "0.1.0",
+  "identifier": "app.tonewell.desktop",
+  "build": {
+    "frontendDist": "../../web"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Tonewell",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 760,
+        "minHeight": 560,
+        "center": true,
+        "dragDropEnabled": false,
+        "backgroundColor": "#1c1c1c"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Photography",
+    "publisher": "Tonewell",
+    "shortDescription": "Free photo colour grading and creative filters",
+    "longDescription": "Tonewell grades your photos with light, curves, colour mixing and colour wheels, and adds creative filters such as glow, VHS, glitch, sketch and halftone. Pictures never leave your computer.",
+    "copyright": "© 2026 Tonewell",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["jpg", "jpeg", "png", "webp", "bmp", "gif"],
+        "name": "Picture",
+        "description": "Picture",
+        "role": "Editor"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+/* global self, caches */
 // Keeps Tonewell working offline once it has been opened.
 const CACHE = 'tonewell-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];

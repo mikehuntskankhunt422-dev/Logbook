@@ -4,11 +4,24 @@ A free photo colour-grading and filter app. It runs entirely on your device: pic
 
 ## Get the app
 
-- **Desktop app from Claude:** open the published Tonewell artifact in the Claude desktop app and press **Install app** (or use the artifact's menu: *Install as app*). It gets its own window and icon.
-- **Install from a browser:** put this folder on any web host (for example GitHub Pages), open it in Chrome or Edge and choose *Install*. It then works offline and can open pictures from your computer's "Open with" menu.
-- **No install:** double-click `index.html`.
+### On your PC (Windows)
+
+1. Open the [Tonewell release](https://github.com/mikehuntskankhunt422-dev/Logbook/releases/tag/tonewell-v0.1.0) and download `Tonewell_0.1.0_x64-setup.exe`.
+2. Run it. It installs for your user account; no administrator needed.
+3. If "Windows protected your PC" appears, click **More info**, then **Run anyway** (the app isn't signed with a paid certificate).
+
+Tonewell then has its own Start-menu entry and window, works offline, saves exports with a normal Save dialog, and shows up under **Open with** when you right-click a picture. Linux packages (`.AppImage`, `.deb`) are on the same page.
+
+### Other ways
+
+- **No install:** double-click `web/index.html`.
+- **From a browser:** put the `web` folder on any web host, open it in Chrome or Edge and choose *Install*.
 
 Pictures you open and their edits are kept until you close them, so you can pick up where you left off.
+
+## Building the installer
+
+`.github/workflows/tonewell-desktop.yml` builds it on GitHub whenever `tonewell/` changes and publishes it on the release above. To build it yourself: install [Rust](https://rustup.rs) and Node.js, then in `desktop/` run `npx @tauri-apps/cli@2.12.0 build`. The app's page is `web/`; `desktop/src-tauri/` is the window around it.
 
 ## What it does
 
