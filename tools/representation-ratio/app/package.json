@@ -1,0 +1,7 @@
+{
+  "name": "representation-ratio",
+  "productName": "Representation Ratio",
+  "version": "1.0.0",
+  "description": "How many times something is over- or underrepresented",
+  "main": "main.js"
+}

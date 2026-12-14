@@ -1,0 +1,12 @@
+{
+  "name": "representation-ratio-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:win": "electron-packager app \"Representation Ratio\" --platform=win32 --arch=x64 --out=out --overwrite --asar --electron-version=45.7.0 && node seticon.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "resedit": "^2.0.3"
+  }
+}

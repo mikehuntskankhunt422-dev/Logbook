@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Representation ratio calculator</title>
+<meta name="claude:search" content="A calculator that compares two values, a group's share and its share of a reference population, and says how many times the group is over- or underrepresented. Shows the ratio, the working, a percentage-point gap and a log-scale gauge from 10 times under to 10 times over. Also known as a representation index, disproportionality ratio or relative rate calculator.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'">
+<style>
+@font-face{font-family:"Libre Franklin";font-weight:400;font-display:swap;src:url(fonts/libre-franklin-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:600;font-display:swap;src:url(fonts/libre-franklin-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:800;font-display:swap;src:url(fonts/libre-franklin-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff4f0,#2a201c);--ink:light-dark(#1a1817,#f6ece8);--mute:light-dark(#5c4f4a,#bcaea8);--teal:light-dark(#0d7680,#3fb6bf);--claret:light-dark(#990f3d,#ff6d95);--line:light-dark(#e8bfb3,#4a3a34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);margin-top:24px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+.hint{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
+input{font:inherit;font-size:16px;width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input.num{font-size:22px;font-weight:800}
+input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+.result{display:grid;gap:18px}
+.big{font-size:clamp(56px,11vw,112px);font-weight:800;line-height:.95;letter-spacing:-.02em}
+.verdict{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.15}
+.over{color:var(--claret)}.under{color:var(--teal)}.even{color:var(--ink)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center}
+.bar span:first-child{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.track{height:28px;background:var(--card);border-radius:6px;overflow:hidden}
+.fill{height:100%;border-radius:6px;transition:width .3s}
+.bar b{font-variant-numeric:tabular-nums}
+.gauge{position:relative;height:46px;margin-top:8px}
+.scale{position:absolute;inset:14px 0 auto 0;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--card) 50%,var(--claret))}
+.pin{position:absolute;top:4px;width:4px;height:32px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .3s}
+.ticks{position:relative;height:20px;font-size:13px;color:var(--mute)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{border-top:2px solid var(--ink);padding-top:8px}
+.stat b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--mute)}
+.math{background:var(--card);border-radius:12px;padding:16px 18px;font-size:16px}
+.math ol{margin:0;padding-left:22px}.math li{margin:4px 0}
+.ex{display:flex;flex-wrap:wrap;gap:8px}
+.ex button{border-width:1px;font-weight:400;font-size:15px}
+.small{font-size:14px;color:var(--mute)}
+footer{border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.fill,.pin{transition:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<h1>How many times over or under?</h1>
+<p class="lede">Enter a group's share in one place (value 1) and its share of the wider population (value 2). The ratio between them tells you how over- or underrepresented the group is.</p>
+
+<div class="grid">
+<form id="f" autocomplete="off">
+  <div>
+    <label for="v1">Value 1: share in the group you're looking at<span class="hint">e.g. % of managers who are women</span></label>
+    <div class="row">
+      <input id="v1" class="num" type="number" inputmode="decimal" step="any" min="0" value="12">
+      <input id="n1" type="text" placeholder="Label" value="Share of managers" aria-label="Label for value 1">
+    </div>
+  </div>
+  <div>
+    <label for="v2">Value 2: share in the reference population<span class="hint">e.g. % of all workers who are women</span></label>
+    <div class="row">
+      <input id="v2" class="num" type="number" inputmode="decimal" step="any" min="0" value="48">
+      <input id="n2" type="text" placeholder="Label" value="Share of workforce" aria-label="Label for value 2">
+    </div>
+  </div>
+  <p class="small" style="margin:0">Use the same unit for both: two percentages, two rates per 100,000, or two fractions.</p>
+  <div class="btns">
+    <button type="button" id="swap">Swap values</button>
+    <button type="button" id="copy" class="pri">Copy result</button>
+  </div>
+  <div>
+    <span class="small">Try a sample (made-up numbers):</span>
+    <div class="ex" id="ex"></div>
+  </div>
+</form>
+
+<section class="result" aria-live="polite">
+  <div>
+    <div class="big" id="big">4×</div>
+    <div class="verdict" id="verdict">underrepresented</div>
+  </div>
+  <div class="bars" id="bars"></div>
+  <div>
+    <div class="gauge"><div class="scale"></div><div class="pin" id="pin"></div></div>
+    <div class="ticks"><span style="left:0">10× under</span><span style="left:25%">3×</span><span style="left:50%">even</span><span style="left:75%">3×</span><span style="left:100%">10× over</span></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="math">
+    <h2>The working</h2>
+    <ol id="steps"></ol>
+  </div>
+</section>
+</div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<h2>How the maths works</h2>
+<p><b>Ratio = value 1 ÷ value 2.</b> A ratio of 1 means the group appears exactly in proportion. Above 1, it is overrepresented by that many times. Below 1, flip it (1 ÷ ratio) to get how many times it is underrepresented: a ratio of 0.25 means 4× underrepresented.</p>
+<p>The gauge uses a log scale so that 2× over and 2× under sit the same distance from even. The percentage-point gap (value 1 − value 2) is shown too, because a large ratio on tiny numbers can be a small absolute difference.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['v1','v2','n1','n2'];
+const samples=[
+  {t:'Managers vs workforce',v:[12,48],n:['Share of managers','Share of workforce']},
+  {t:'Arrest rate vs population',v:[30,10],n:['Share of arrests','Share of population']},
+  {t:'Even split',v:[25,25],n:['Share of team','Share of applicants']},
+  {t:'Per 100,000 rates',v:[45,15],n:['Rate in group A','Overall rate']}
+];
+const fmt=x=>{if(!isFinite(x))return '∞';const a=Math.abs(x);return x.toLocaleString(undefined,{maximumFractionDigits:a>=100?0:a>=10?1:2})};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let last='';
+
+function calc(){
+  const a=parseFloat($('v1').value), b=parseFloat($('v2').value);
+  const n1=$('n1').value.trim()||'Value 1', n2=$('n2').value.trim()||'Value 2';
+  const big=$('big'), ver=$('verdict');
+  big.className='big';ver.className='verdict';
+  save();
+  if(!isFinite(a)||!isFinite(b)||a<0||b<0){
+    big.textContent='–';ver.textContent='Enter two numbers of zero or more';
+    $('bars').innerHTML=$('stats').innerHTML=$('steps').innerHTML='';$('pin').style.left='50%';last='';return;
+  }
+  const max=Math.max(a,b)||1;
+  $('bars').innerHTML=[[n1,a,'var(--claret)'],[n2,b,'var(--teal)']].map(([n,v,c])=>
+    `<div class="bar"><span>${esc(n)}</span><div class="track"><div class="fill" style="width:${v/max*100}%;background:${c}"></div></div><b>${fmt(v)}</b></div>`).join('');
+  if(b===0){
+    big.textContent='–';ver.textContent='Value 2 can’t be zero: there is nothing to compare against';
+    $('stats').innerHTML='';$('steps').innerHTML='<li>Ratio = value 1 ÷ value 2, and dividing by 0 is undefined.</li>';$('pin').style.left='50%';last='';return;
+  }
+  const r=a/b, gap=a-b, pct=(r-1)*100;
+  let times, cls, word;
+  if(a===0){times=Infinity;cls='under';word='absent: value 1 is zero'}
+  else if(Math.abs(r-1)<0.005){times=1;cls='even';word='represented in proportion'}
+  else if(r>1){times=r;cls='over';word='overrepresented'}
+  else{times=1/r;cls='under';word='underrepresented'}
+  big.textContent=a===0?'0×':fmt(times)+'×';
+  big.classList.add(cls);ver.classList.add(cls);ver.textContent=word;
+  const lg=a===0?-1:Math.max(-1,Math.min(1,Math.log10(r)));
+  $('pin').style.left=(50+lg*50)+'%';
+  const stats=[
+    [fmt(r),'Raw ratio (1 ÷ 2)'],
+    [(pct>0?'+':'')+fmt(pct)+'%','Relative difference'],
+    [(gap>0?'+':'')+fmt(gap),'Gap in the same units'],
+    [fmt(b),'Value 1 if it were proportional']
+  ];
+  $('stats').innerHTML=stats.map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const steps=[`Ratio = ${fmt(a)} ÷ ${fmt(b)} = <b>${fmt(r)}</b>`];
+  if(cls==='over')steps.push(`The ratio is above 1, so the group is overrepresented <b>${fmt(r)} times</b>.`);
+  else if(cls==='under'&&a>0)steps.push(`The ratio is below 1, so flip it: 1 ÷ ${fmt(r)} = <b>${fmt(times)}</b>.`,`The group is underrepresented <b>${fmt(times)} times</b>.`);
+  else if(a===0)steps.push('Value 1 is 0, so the group does not appear at all: no finite “times” value exists.');
+  else steps.push('The ratio is 1, so the group appears in exact proportion.');
+  steps.push(`Relative difference = (${fmt(r)} − 1) × 100 = ${(pct>0?'+':'')+fmt(pct)}%`);
+  $('steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');
+  last=`${n1}: ${fmt(a)} vs ${n2}: ${fmt(b)} → ratio ${fmt(r)} → ${a===0?'absent':cls==='even'?'in proportion':fmt(times)+'× '+word}`;
+}
+
+function save(){try{localStorage.setItem('repratio',JSON.stringify(ids.map(i=>$(i).value)))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('repratio'));if(Array.isArray(s))ids.forEach((i,k)=>{if(s[k]!=null)$(i).value=s[k]})}catch(e){}}
+
+$('ex').innerHTML=samples.map((s,i)=>`<button type="button" data-i="${i}">${s.t}</button>`).join('');
+$('ex').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=samples[b.dataset.i];
+  $('v1').value=s.v[0];$('v2').value=s.v[1];$('n1').value=s.n[0];$('n2').value=s.n[1];calc()});
+$('swap').addEventListener('click',()=>{for(const [x,y] of [['v1','v2'],['n1','n2']]){const t=$(x).value;$(x).value=$(y).value;$(y).value=t}calc()});
+$('copy').addEventListener('click',async()=>{const btn=$('copy');try{await navigator.clipboard.writeText(last);btn.textContent='Copied'}catch(e){btn.textContent='Copy failed'}setTimeout(()=>btn.textContent='Copy result',1500)});
+$('f').addEventListener('input',calc);
+$('f').addEventListener('submit',e=>e.preventDefault());
+load();calc();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+import * as R from 'resedit';
+import fs from 'fs';
+const p='out/Representation Ratio-win32-x64/Representation Ratio.exe';
+const exe=R.NtExecutable.from(fs.readFileSync(p),{ignoreCert:true});
+const res=R.NtExecutableResource.from(exe);
+const ico=R.Data.IconFile.from(fs.readFileSync('icon.ico'));
+const groups=R.Resource.IconGroupEntry.fromEntries(res.entries);
+const gid=groups.length?groups[0].id:1, lang=groups.length?groups[0].lang:1033;
+R.Resource.IconGroupEntry.replaceIconsForResource(res.entries,gid,lang,ico.icons.map(i=>i.data));
+const vi=R.Resource.VersionInfo.fromEntries(res.entries)[0]||R.Resource.VersionInfo.createEmpty();
+const l={lang:1033,codepage:1200};
+vi.setStringValues(l,{FileDescription:'Representation Ratio',ProductName:'Representation Ratio',CompanyName:'',FileVersion:'1.0.0',ProductVersion:'1.0.0',OriginalFilename:'Representation Ratio.exe',InternalName:'Representation Ratio'});
+vi.setFileVersion(1,0,0,0,1033);vi.setProductVersion(1,0,0,0,1033);
+vi.outputToResourceEntries(res.entries);
+res.outputResource(exe);
+fs.writeFileSync(p,Buffer.from(exe.generate()));
+console.log('ok',groups.length);
