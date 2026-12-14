@@ -1,0 +1,23 @@
+[package]
+name = "sidecount"
+version = "1.0.0"
+description = "Sidecount: count the people on every side of a vote or a conflict"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "=2.7.0", features = [] }
+
+# The same Tauri versions as Logbook's desktop app.
+[dependencies]
+tauri = { version = "=2.12.0", features = [] }
+tauri-plugin-dialog = "=2.8.0"
+
+# Small and fast: the installer is a few megabytes.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
