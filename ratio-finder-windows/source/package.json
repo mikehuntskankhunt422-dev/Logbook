@@ -1,0 +1,44 @@
+{
+  "name": "ratio-finder",
+  "productName": "Ratio Finder",
+  "version": "1.0.0",
+  "description": "Type in numbers and see their ratio, with odometer figures and charts.",
+  "main": "main.js",
+  "author": "Ratio Finder",
+  "license": "MIT",
+  "scripts": {
+    "dist": "electron-builder --win nsis portable --x64"
+  },
+  "build": {
+    "appId": "app.ratiofinder.desktop",
+    "productName": "Ratio Finder",
+    "files": [
+      "main.js",
+      "app/**"
+    ],
+    "icon": "build/icon.png",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ratio Finder",
+      "artifactName": "Ratio-Finder-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Ratio-Finder-Portable-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
+  }
+}

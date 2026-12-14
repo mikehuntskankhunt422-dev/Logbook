@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ratio finder</title>
+<meta name="claude:search" content="A ratio calculator: type in two or more numbers and it simplifies them to their ratio, such as 1920 and 1080 becoming 16 : 9. Every figure rolls into place like an odometer, and the shares are drawn as a pie chart, bars, columns, a stacked bar and a 100-square waffle grid. Deep blue page with sky blue and pink slices; also known as a proportion or percentage splitter.">
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url(fonts/hg0.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0a2540;--p:#0e2f52;--p2:#133a64;--line:#21507f;--ink:#fff;--mute:#a9c3dc;--sky:#8fd3ff;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0}
+h2{font-weight:400;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 16px}
+header{padding-bottom:0}
+header p{color:var(--mute);margin:.5em 0 0;max-width:62ch}
+.lbl{color:var(--mute);font-size:14px;margin:0 0 6px}
+.main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);grid-template-areas:"in ratio" "in chart";gap:20px clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr);grid-template-areas:"ratio" "in" "chart"}}
+#inp{grid-area:in;background:var(--p);border-radius:20px;padding:18px}
+#rat{grid-area:ratio}
+#cht{grid-area:chart;background:var(--p);border-radius:20px;padding:18px}
+/* inputs */
+.row{display:grid;grid-template-columns:14px minmax(0,1fr) minmax(0,1.1fr) 44px;gap:8px;align-items:center;margin-bottom:8px;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+.sw{width:14px;height:14px;border-radius:50%}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--p2);border:1px solid var(--line);border-radius:12px;height:44px;padding:0 12px;width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+input.vl{font-variant-numeric:tabular-nums;text-align:right}
+input.bad{border-color:var(--pink)}
+input::-webkit-inner-spin-button{opacity:.4}
+button{font:inherit;color:var(--ink);background:var(--p2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+.rm{padding:0;font-size:22px;line-height:1;color:var(--mute)}
+.rm:hover{color:var(--pink)}
+#add{background:var(--pink);border-color:var(--pink);color:#0a2540;font-weight:700;width:100%;margin-top:4px}
+#add:hover{background:#ff7aa0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bar button{flex:1 1 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:999px;font-size:14px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+/* ratio */
+#terms{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .18em;font-weight:300;line-height:1.1;font-size:calc(clamp(56px,11vw,112px)*var(--s,1));margin:2px 0 14px}
+.colon{color:var(--pink);font-weight:300}
+.odo{display:inline-flex;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dg{display:inline-block;height:1.1em;overflow:hidden;vertical-align:top}
+.st{display:block;transition:transform 1s cubic-bezier(.2,.85,.25,1)}
+.st i{display:block;height:1.1em;font-style:normal;text-align:center}
+.sp{display:inline-block;height:1.1em;white-space:pre}
+#strip{display:flex;height:44px;border-radius:12px;overflow:hidden;background:var(--p2);gap:2px}
+#strip>div{width:0;transition:width .8s cubic-bezier(.2,.85,.25,1);color:#0a2540;font-weight:700;font-size:14px;display:flex;align-items:center;padding-inline:10px;overflow:hidden;white-space:nowrap}
+.facts{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:14px}
+.facts div{font-size:clamp(20px,2.4vw,28px);font-weight:300;line-height:1.2}
+.facts .lbl{margin:0;font-size:14px}
+#note{color:var(--pink);font-size:15px;margin:8px 0 0;min-height:1em}
+/* chart tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{border-radius:999px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--sky);border-color:var(--sky);color:#0a2540;font-weight:700}
+.view{display:none;min-height:320px}
+.view.on{display:block}
+#pie{position:relative;max-width:380px;margin:0 auto}
+#pie svg{display:block;width:100%;height:auto}
+#pie text{font:700 11px "Hanken Grotesk",sans-serif;fill:#0a2540;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#pc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+#pc .odo{font-size:clamp(22px,4vw,34px);font-weight:300}
+#bars>div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+#bars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bars .tr{background:var(--p2);border-radius:10px;height:40px;overflow:hidden}
+#bars .fl{height:100%;width:0;border-radius:10px;transition:width .8s cubic-bezier(.2,.85,.25,1);display:flex;align-items:center;justify-content:flex-end;padding-inline:10px;color:#0a2540;font-weight:700;font-size:14px;white-space:nowrap}
+#cols{display:flex;gap:10px;height:300px;align-items:stretch;padding-top:8px}
+#cols>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+#cols .v{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+#cols .cl{width:100%;max-width:90px;height:0;border-radius:10px 10px 4px 4px;transition:height .8s cubic-bezier(.2,.85,.25,1)}
+#cols .nm{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stack{display:flex;flex-direction:column;justify-content:center;min-height:300px;gap:14px}
+#stk{display:flex;height:120px;border-radius:16px;overflow:hidden;gap:3px;background:var(--p2)}
+#stk>div{width:0;transition:width .8s cubic-bezier(.2,.85,.25,1);display:flex;flex-direction:column;justify-content:flex-end;padding:10px;color:#0a2540;overflow:hidden;white-space:nowrap}
+#stk b{font-size:22px;font-weight:700;line-height:1}
+#stk span{font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#waf{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;max-width:340px;margin:0 auto 14px}
+#waf div{aspect-ratio:1;border-radius:5px;background:var(--p2);transition:background-color .5s}
+/* breakdown */
+#bd .r{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.6fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#bd .r:first-child{border-top:0}
+#bd .h{color:var(--mute);font-size:14px;padding-block:4px}
+#bd .n{display:flex;align-items:center;gap:10px;font-size:18px;overflow:hidden}
+#bd .n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bd .odo{font-size:clamp(22px,3vw,34px);font-weight:300}
+#bd .t .odo{color:var(--sky)}
+@media(max-width:560px){#bd .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#bd .h{display:none}#bd .n{grid-column:1/-1}}
+footer{color:var(--mute);font-size:14px;padding-top:0}
+@media(prefers-reduced-motion:reduce){.st,#strip>div,#bars .fl,#cols .cl,#stk>div,#waf div{transition:none!important}.row{animation:none}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Ratio finder</h1>
+<p>Type in two or more numbers and see how they compare: the simplest whole-number ratio, each one's share, and the split drawn five ways.</p>
+</div></header>
+
+<main class="band"><div class="wrap main">
+<section id="inp" aria-label="Your numbers">
+  <p class="lbl">Your numbers</p>
+  <div id="list"></div>
+  <button id="add" type="button">Add a number</button>
+  <div class="bar">
+    <button id="undo" type="button" disabled>Undo</button>
+    <button id="sort" type="button">Sort</button>
+    <button id="rnd" type="button">Shuffle values</button>
+  </div>
+  <hr>
+  <p class="lbl">Start from an example</p>
+  <div class="chips" id="pre"></div>
+</section>
+
+<section id="rat" aria-live="polite">
+  <p class="lbl" id="rk">Simplified ratio</p>
+  <div id="terms"></div>
+  <div id="strip" aria-hidden="true"></div>
+  <div class="facts">
+    <div><p class="lbl">Compared with the first</p><span class="odo" id="unit"></span></div>
+    <div><p class="lbl">Total</p><span class="odo" id="tot"></span></div>
+    <div><p class="lbl">Largest ÷ smallest</p><span class="odo" id="spr"></span></div>
+  </div>
+  <p id="note"></p>
+</section>
+
+<section id="cht" aria-label="Charts">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="view" id="v-pie"><div id="pie"><svg viewBox="0 0 200 200" role="img" aria-label="Pie chart of shares"><g id="pg"></g></svg><div id="pc"><span class="lbl" style="margin:0">Total</span><span class="odo" id="ptot"></span></div></div></div>
+  <div class="view" id="v-bars"><div id="bars"></div></div>
+  <div class="view" id="v-cols"><div id="cols"></div></div>
+  <div class="view" id="v-stack"><div id="stack"><div id="stk"></div><div class="key" id="sk"></div></div></div>
+  <div class="view" id="v-waf"><div id="waf"></div><div class="key" id="wk"></div></div>
+</section>
+</div></main>
+
+<section class="band" id="share"><div class="wrap">
+  <h2>Each number's share</h2>
+  <div id="bd"></div>
+</div></section>
+<footer class="band"><div class="wrap">Starts with a 1920 × 1080 screen as an example. Your numbers are kept on this computer.</div></footer>
+
+<script>
+{
+const COLORS=['#8fd3ff','#ff5c8a','#ffffff','#7ae0b8','#b49cff','#ff9f6b','#4f8dff','#f7e07a','#ff8fd0','#5fd0d0'];
+const MAX=COLORS.length, KEY='ratio-finder-v1';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRESETS=[
+  ['Screen 1920 × 1080',[['Width','1920'],['Height','1080']]],
+  ['Bread dough',[['Flour','500'],['Water','350'],['Salt','10'],['Yeast','5']]],
+  ['50/30/20 budget',[['Needs','2500'],['Wants','1500'],['Savings','1000']]],
+  ['Golden ratio',[['Long side','1.618'],['Short side','1']]],
+  ['Class votes',[['Pizza','12'],['Tacos','8'],['Sushi','6'],['Burgers','4']]]
+];
+const TABS=[['pie','Pie'],['bars','Bars'],['cols','Columns'],['stack','Stacked'],['waf','Waffle']];
+
+let S={items:[],tab:'pie',next:1};
+const fromPreset=p=>{const its=p.map(([n,v],i)=>({id:'i'+(S.next++),name:n,v,c:i%MAX}));return its};
+let hist=[];
+
+/* odometer */
+const DIG='<span class="st" aria-hidden="true">'+[...'0123456789'].map(n=>'<i>'+n+'</i>').join('')+'</span>';
+function odo(el,str){
+  el.setAttribute('aria-label',str);el.setAttribute('role','img');
+  const ch=[...str],sig=ch.map(c=>/\d/.test(c)?'#':c).join('');
+  if(el.dataset.sig!==sig){
+    const prev=[...el.querySelectorAll('.dg')].map(k=>k.dataset.v||'0');
+    el.innerHTML=ch.map(c=>/\d/.test(c)?'<span class="dg">'+DIG+'</span>':'<span class="sp" aria-hidden="true"></span>').join('');
+    const dgs=[...el.querySelectorAll('.dg')];
+    dgs.forEach((k,i)=>{const v=prev[prev.length-dgs.length+i]??'0';k.dataset.v=v;const s=k.firstChild;s.style.transition='none';s.style.transform='translateY('+(-v*10)+'%)'});
+    void el.offsetWidth;dgs.forEach(k=>k.firstChild.style.transition='');
+    el.dataset.sig=sig;
+  }
+  const kids=el.children,n=ch.length;
+  ch.forEach((c,i)=>{const k=kids[i];if(/\d/.test(c)){k.dataset.v=c;k.firstChild.style.transitionDelay=((n-i)*45)+'ms';k.firstChild.style.transform='translateY('+(-c*10)+'%)'}else k.textContent=c});
+}
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d}):'0';
+
+/* keep elements by id so bars slide instead of jumping */
+function sync(box,items,make,set){
+  const ids=items.map(i=>i.id).join();
+  if(box.dataset.ids!==ids){
+    const old={};for(const c of [...box.children])old[c.dataset.id]=c;
+    box.textContent='';
+    items.forEach(it=>{let el=old[it.id];if(!el){const t=document.createElement('template');t.innerHTML=make(it).trim();el=t.content.firstChild;el.dataset.id=it.id}box.appendChild(el)});
+    box.dataset.ids=ids;void box.offsetWidth;
+  }
+  items.forEach((it,i)=>set(box.children[i],it,i));
+}
+
+/* maths */
+const gcd=(a,b)=>{while(b){[a,b]=[b,a%b]}return a};
+function ratio(vals){
+  const pos=vals.filter(v=>v>0);
+  if(!pos.length)return{terms:vals.map(()=>0),exact:true};
+  let dp=0;for(const v of vals){const m=String(v).match(/\.(\d+)/);if(m)dp=Math.max(dp,m[1].length)}
+  if(dp<=6){
+    const k=10**dp,ints=vals.map(v=>Math.round(v*k)),g=ints.reduce(gcd);
+    const t=ints.map(x=>x/g);
+    if(t.every(x=>x<=99999))return{terms:t,exact:true};
+  }
+  const min=Math.min(...pos);
+  return{terms:vals.map(v=>Math.round(v/min*100)/100),exact:false};
+}
+const num=v=>{const x=parseFloat(v);return Number.isFinite(x)&&x>=0?x:NaN};
+
+/* state helpers */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function commit(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();$('undo').disabled=false}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());$('undo').disabled=!hist.length;renderInputs();update()}
+
+/* inputs */
+function renderInputs(){
+  $('list').innerHTML=S.items.map(it=>`<div class="row" data-id="${it.id}"><span class="sw" style="background:${COLORS[it.c]}"></span><input class="nm" id="nm-${it.id}" value="${esc(it.name)}" aria-label="Name" maxlength="24" autocomplete="off"><input class="vl" id="vl-${it.id}" type="number" step="any" min="0" inputmode="decimal" value="${esc(it.v)}" aria-label="Value for ${esc(it.name)}"><button class="rm" type="button" aria-label="Remove ${esc(it.name)}" ${S.items.length<=2?'disabled':''}>×</button></div>`).join('');
+  $('add').disabled=S.items.length>=MAX;
+  $('add').textContent=S.items.length>=MAX?'Up to '+MAX+' numbers':'Add a number';
+  document.querySelectorAll('.vl').forEach(el=>el.classList.toggle('bad',el.value!==''&&isNaN(num(el.value))));
+}
+const letter=()=>{const used=new Set(S.items.map(i=>i.name));for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')if(!used.has(c))return c;return 'Item'};
+function add(){
+  if(S.items.length>=MAX)return;commit();
+  const used=new Set(S.items.map(i=>i.c));let c=0;while(used.has(c))c++;
+  const vals=S.items.map(i=>num(i.v)).filter(x=>x>0);
+  const v=vals.length?String(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*.6)||1):'10';
+  const id='i'+(S.next++);S.items.push({id,name:letter(),v,c});
+  renderInputs();update();$('vl-'+id).focus();$('vl-'+id).select();
+}
+
+/* charts */
+let pf={},raf=0;
+function arc(a0,a1,R,r){
+  const p=(a,rad)=>[100+rad*Math.cos(a),100+rad*Math.sin(a)].map(n=>n.toFixed(3)).join(' ');
+  const L=a1-a0>Math.PI?1:0;
+  return `M${p(a0,R)}A${R} ${R} 0 ${L} 1 ${p(a1,R)}L${p(a1,r)}A${r} ${r} 0 ${L} 0 ${p(a0,r)}Z`;
+}
+function paintPie(items,fr){
+  const sum=fr.reduce((a,b)=>a+b,0),R=96,r=60;
+  if(sum<=0){$('pg').innerHTML=`<circle cx="100" cy="100" r="78" fill="none" stroke="#133a64" stroke-width="36"/>`;return}
+  let a=-Math.PI/2,h='',lab='';
+  items.forEach((it,i)=>{
+    const f=fr[i]/sum;if(f<=0)return;
+    let span=f*Math.PI*2;
+    if(span>=Math.PI*2-1e-4){h+=`<path d="${arc(a,a+Math.PI,R,r)}" fill="${COLORS[it.c]}"/><path d="${arc(a+Math.PI,a+Math.PI*2,R,r)}" fill="${COLORS[it.c]}"/>`}
+    else h+=`<path d="${arc(a,a+span,R,r)}" fill="${COLORS[it.c]}" stroke="#0e2f52" stroke-width="1.5"/>`;
+    if(f>.055){const m=a+span/2,lr=(R+r)/2;lab+=`<text x="${(100+lr*Math.cos(m)).toFixed(2)}" y="${(100+lr*Math.sin(m)).toFixed(2)}">${Math.round(f*100)}%</text>`}
+    a+=span;
+  });
+  $('pg').innerHTML=h+lab;
+}
+function pie(items){
+  const from={...pf},t0=performance.now(),D=reduce?0:800;
+  cancelAnimationFrame(raf);
+  const step=now=>{
+    const k=D?Math.min(1,(now-t0)/D):1,e=1-(1-k)**3;
+    const fr=items.map(it=>{const a=from[it.id]??0;return a+(it.frac-a)*e});
+    pf={};items.forEach((it,i)=>pf[it.id]=fr[i]);
+    paintPie(items,fr);
+    if(k<1)raf=requestAnimationFrame(step);
+  };
+  raf=requestAnimationFrame(step);
+}
+function waffle(items){
+  const cells=[];
+  const base=items.map(it=>({it,q:Math.floor(it.frac*100),r:it.frac*100%1}));
+  let left=100-base.reduce((a,b)=>a+b.q,0);
+  if(items.some(i=>i.frac>0))[...base].sort((a,b)=>b.r-a.r).forEach(b=>{if(left>0&&b.it.frac>0){b.q++;left--}});
+  else base.forEach(b=>b.q=0);
+  base.forEach(b=>{for(let i=0;i<b.q;i++)cells.push(COLORS[b.it.c])});
+  const w=$('waf');
+  if(w.children.length!==100)w.innerHTML='<div></div>'.repeat(100);
+  [...w.children].forEach((d,i)=>{d.style.backgroundColor=cells[i]||'';d.style.transitionDelay=reduce?'0ms':(i*4)+'ms'});
+}
+const keyHtml=items=>items.map(it=>`<span><i style="background:${COLORS[it.c]}"></i>${esc(it.name)} ${it.pct}%</span>`).join('');
+
+/* main update */
+function update(){
+  const raw=S.items.map(i=>num(i.v)),vals=raw.map(v=>isNaN(v)?0:v);
+  const total=vals.reduce((a,b)=>a+b,0);
+  const {terms,exact}=ratio(vals);
+  const items=S.items.map((it,i)=>({...it,val:vals[i],frac:total?vals[i]/total:0,term:terms[i],pct:total?fmt(vals[i]/total*100,1):'0'}));
+
+  /* ratio terms */
+  const T=$('terms');
+  T.style.setProperty('--s',[1,1,1,.78,.64,.54][items.length]||.46);
+  if(T.dataset.n!=items.length){
+    const old=[...T.querySelectorAll('.odo')];
+    T.innerHTML='';
+    items.forEach((_,i)=>{if(i){const c=document.createElement('span');c.className='colon';c.textContent=':';c.setAttribute('aria-hidden','true');T.appendChild(c)}T.appendChild(old[i]||Object.assign(document.createElement('span'),{className:'odo'}))});
+    T.dataset.n=items.length;
+  }
+  T.querySelectorAll('.odo').forEach((el,i)=>{el.style.color=COLORS[items[i].c]==='#ffffff'?'':COLORS[items[i].c];odo(el,fmt(items[i].term))});
+  T.setAttribute('aria-label','Ratio '+items.map(i=>fmt(i.term)).join(' to '));
+  $('rk').textContent=total===0?'Ratio':exact?'Simplified ratio':'Ratio, with the smallest set to 1 (rounded)';
+
+  sync($('strip'),items,it=>`<div style="background:${COLORS[it.c]}"></div>`,(el,it)=>{el.style.width=(it.frac*100)+'%';el.style.padding=it.frac<.06?'0':'';el.textContent=it.frac>=.08?it.pct+'%':''});
+
+  const first=vals[0]||0;
+  odo($('unit'),first>0?'1 : '+items.slice(1).map(i=>fmt(i.val/first)).join(' : '):'0');
+  odo($('tot'),fmt(total));
+  const pos=vals.filter(v=>v>0);
+  odo($('spr'),pos.length>1?fmt(Math.max(...pos)/Math.min(...pos))+'×':'0×');
+  odo($('ptot'),fmt(total));
+
+  const bad=raw.some(isNaN);
+  $('note').textContent=total===0?'Enter at least one number above zero to see a ratio.':bad?'Blank, negative or non-number values count as zero.':'';
+
+  /* charts */
+  pie(items);
+  const max=Math.max(...vals,0);
+  sync($('bars'),items,it=>`<div><span class="nm"></span><div class="tr"><div class="fl" style="background:${COLORS[it.c]}"></div></div></div>`,(el,it)=>{el.querySelector('.nm').textContent=it.name;const f=el.querySelector('.fl');f.style.width=(max?it.val/max*100:0)+'%';f.textContent=max&&it.val/max>.18?fmt(it.val)+' · '+it.pct+'%':''});
+  sync($('cols'),items,it=>`<div><span class="v"></span><div class="cl" style="background:${COLORS[it.c]}"></div><span class="nm"></span></div>`,(el,it)=>{el.querySelector('.v').textContent=it.pct+'%';el.querySelector('.cl').style.height=(max?it.val/max*230:0)+'px';el.querySelector('.nm').textContent=it.name});
+  sync($('stk'),items,it=>`<div style="background:${COLORS[it.c]}"><b></b><span></span></div>`,(el,it)=>{el.style.width=(it.frac*100)+'%';el.style.padding=it.frac<.05?'0':'';const sh=it.frac>=.09;el.querySelector('b').textContent=sh?it.pct+'%':'';el.querySelector('span').textContent=sh?it.name:''});
+  $('sk').innerHTML=keyHtml(items);
+  waffle(items);$('wk').innerHTML=keyHtml(items);
+
+  /* breakdown */
+  const bd=$('bd');
+  if(!bd.firstChild||!bd.firstChild.classList.contains('h'))bd.innerHTML='<div class="r h"><span>Name</span><span>Value</span><span>Share</span><span>Ratio part</span></div><div id="bdr"></div>';
+  sync($('bdr'),items,it=>`<div class="r"><div class="n"><i class="sw" style="background:${COLORS[it.c]}"></i><span></span></div><div><span class="odo v"></span></div><div><span class="odo p"></span></div><div class="t"><span class="odo q"></span></div></div>`,(el,it)=>{el.querySelector('.n span').textContent=it.name;odo(el.querySelector('.v'),fmt(it.val));odo(el.querySelector('.p'),it.pct+'%');odo(el.querySelector('.q'),fmt(it.term))});
+
+  save();
+}
+
+/* tabs */
+$('tabs').innerHTML=TABS.map(([k,l])=>`<button type="button" role="tab" id="t-${k}" aria-controls="v-${k}">${l}</button>`).join('');
+function setTab(k){S.tab=k;TABS.forEach(([t])=>{$('t-'+t).setAttribute('aria-selected',t===k);$('v-'+t).classList.toggle('on',t===k)});save()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.id.slice(2))});
+$('tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=TABS.findIndex(t=>t[0]===S.tab),n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length][0];setTab(n);$('t-'+n).focus()});
+
+/* presets */
+$('pre').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${esc(p[0])}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;commit();S.items=fromPreset(PRESETS[b.dataset.p][1]);renderInputs();update()});
+
+/* list events */
+let snap=null;
+$('list').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')snap=JSON.stringify(S)});
+$('list').addEventListener('change',e=>{if(snap&&snap!==JSON.stringify(S)){hist.push(snap);$('undo').disabled=false}snap=JSON.stringify(S)});
+$('list').addEventListener('input',e=>{
+  const row=e.target.closest('.row');if(!row)return;const it=S.items.find(i=>i.id===row.dataset.id);
+  if(e.target.classList.contains('nm'))it.name=e.target.value;
+  else{it.v=e.target.value;e.target.classList.toggle('bad',e.target.value!==''&&isNaN(num(e.target.value)))}
+  update();
+});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.rm');if(!b||S.items.length<=2)return;commit();const id=b.closest('.row').dataset.id;S.items=S.items.filter(i=>i.id!==id);renderInputs();update()});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('vl')){const rows=[...document.querySelectorAll('.vl')],i=rows.indexOf(e.target);if(i===rows.length-1)add();else rows[i+1].focus()}});
+$('add').addEventListener('click',add);
+$('undo').addEventListener('click',undo);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+$('sort').addEventListener('click',()=>{commit();S.items.sort((a,b)=>(num(b.v)||0)-(num(a.v)||0));renderInputs();update()});
+$('rnd').addEventListener('click',()=>{commit();S.items.forEach(it=>{const m=[10,25,50,100,250,1000][Math.floor(Math.random()*6)];it.v=String(Math.round((Math.random()*.9+.1)*m))});renderInputs();update()});
+
+/* boot */
+function start(d){
+  let saved=d&&d.items?d:null;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(saved&&Array.isArray(saved.items)&&saved.items.length>=2&&saved.items.every(i=>i&&i.id&&typeof i.c==='number'))S={items:saved.items.slice(0,MAX).map(i=>({id:String(i.id),name:String(i.name??''),v:String(i.v??''),c:Math.abs(i.c|0)%MAX})),tab:TABS.some(t=>t[0]===saved.tab)?saved.tab:'pie',next:(saved.next|0)||100};
+  else S.items=fromPreset(PRESETS[0][1]);
+  renderInputs();setTab(S.tab);update();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body></html>

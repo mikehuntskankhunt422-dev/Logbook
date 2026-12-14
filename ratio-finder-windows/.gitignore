@@ -1,0 +1,3 @@
+# Built downloads: too large for git, rebuild from source/
+*.exe
+*.zip
